@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Protein Hub — Website & Product Management System
+
+Prepared by YARVO for **Protein Hub (Bhopal)**.
+
+## Features Implemented
+
+- **Public Storefront**
+  - **Home (`/`)**: Announcement bar (Bhopal & all-India delivery), charcoal/yellow hero, Shop by Category, Featured Products, Shop by Brand, Why Protein Hub, Google Reviews, and Bhopal Store Info.
+  - **Shop All (`/shop`)**: Search by name or brand, multi-filter sidebar (categories, brands, price range, in-stock toggle), and sorting (newest, featured, price).
+  - **Categories (`/categories`)** & **Brands (`/brands`)**: Dedicated browsing directories.
+  - **Product Details (`/products/[slug]`)**: Image gallery, variant selectors (size & flavour), quantity stepper, Add to Cart, direct WhatsApp enquiry button, highlights, tabs (Description, Nutritional Info, How to Use), and recommended products.
+  - **Cart & WhatsApp Enquiry Flow (`/cart` → `/enquiry/details` → `/enquiry/summary`)**: 3-step enquiry flow that builds a structured WhatsApp message with selected items, subtotal, customer contact, and Bhopal/pan-India delivery details.
+  - **About Us (`/about`)** & **Contact (`/contact`)**: Store credibility, address, opening hours, map link, and WhatsApp support.
+- **Staff Admin Dashboard (`/admin`, `/admin/login`)**
+  - Server-side password authentication with HTTP-only signed session cookie.
+  - Overview metrics (total products, active products, out-of-stock, recently updated).
+  - Full Product CRUD (add, edit, preview, publish/unpublish, stock toggle, variants, image upload, delete).
+  - Category & Brand management.
+  - Store & WhatsApp settings management.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Admin Access
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- URL: [http://localhost:3000/admin](http://localhost:3000/admin)
+- Default local password: `ProteinHub@2026` (configure via `ADMIN_PASSWORD` in `.env.local` for production).
 
-## Learn More
+## Database
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Uses Node.js built-in `node:sqlite` (`data/proteinhub.db`) with automatic schema initialization and seed data on first boot.
