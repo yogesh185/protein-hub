@@ -285,7 +285,7 @@ export const SEED_PRODUCTS: Product[] = [
     categorySlug: "creatine",
     price: 1349,
     comparePrice: 1699,
-    images: ["/images/products/whey-mb.jpg"],
+    images: ["/images/products/creatine.jpg"],
     variants: [
       { id: "v-cr-250-uf", size: "250 g", flavour: "Unflavoured", price: 1349, comparePrice: 1699, inStock: true },
       { id: "v-cr-100-uf", size: "100 g", flavour: "Unflavoured", price: 699, comparePrice: 899, inStock: true },
@@ -411,7 +411,7 @@ export const SEED_PRODUCTS: Product[] = [
     categorySlug: "creatine",
     price: 1699,
     comparePrice: 1999,
-    images: ["/images/products/whey-mb.jpg"],
+    images: ["/images/products/creatine.jpg"],
     variants: [
       { id: "v-onc-250-uf", size: "250 g", flavour: "Unflavoured", price: 1699, comparePrice: 1999, inStock: true },
     ],
@@ -449,7 +449,7 @@ export const SEED_PRODUCTS: Product[] = [
     categorySlug: "vitamins-minerals",
     price: 1499,
     comparePrice: 1899,
-    images: ["/images/products/mass-gainer.jpg"],
+    images: ["/images/products/multivitamin.jpg"],
     variants: [
       { id: "v-gnc-90", size: "90 Tablets", flavour: "Unflavoured", price: 1499, comparePrice: 1899, inStock: true },
       { id: "v-gnc-180", size: "180 Tablets", flavour: "Unflavoured", price: 2599, comparePrice: 3199, inStock: true },
@@ -490,7 +490,7 @@ export const SEED_PRODUCTS: Product[] = [
     categorySlug: "vitamins-minerals",
     price: 799,
     comparePrice: 999,
-    images: ["/images/products/mass-gainer.jpg"],
+    images: ["/images/products/multivitamin.jpg"],
     variants: [
       { id: "v-fo-60", size: "60 Softgels", flavour: "Enteric Coated", price: 799, comparePrice: 999, inStock: true },
     ],
@@ -567,7 +567,7 @@ export const SEED_PRODUCTS: Product[] = [
     categorySlug: "protein-bars-snacks",
     price: 2499,
     comparePrice: 2999,
-    images: ["/images/products/whey-mb.jpg"],
+    images: ["/images/products/protein-bar.jpg"],
     variants: [
       { id: "v-mpb-12-cb", size: "Box of 12", flavour: "Chocolate Brownie", price: 2499, comparePrice: 2999, inStock: true },
       { id: "v-mpb-12-cc", size: "Box of 12", flavour: "Cookies & Cream", price: 2499, comparePrice: 2999, inStock: false },
@@ -607,7 +607,7 @@ export const SEED_PRODUCTS: Product[] = [
     categorySlug: "accessories",
     price: 399,
     comparePrice: 549,
-    images: ["/images/products/mass-gainer.jpg"],
+    images: ["/images/products/shaker.svg"],
     variants: [
       { id: "v-sh-700-by", size: "700 ml", flavour: "Matte Black & Yellow", price: 399, comparePrice: 549, inStock: true },
     ],

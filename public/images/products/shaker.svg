@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <rect width="600" height="600" fill="#F4F4F5"/>
+  <ellipse cx="300" cy="518" rx="115" ry="18" fill="#D4D4D8"/>
+  <!-- Shaker Body -->
+  <path d="M210 185 L390 185 L370 495 C369 506 360 514 348 514 L252 514 C240 514 231 506 230 495 Z" fill="#18181B"/>
+  <!-- Matte highlight -->
+  <path d="M228 195 L252 195 L264 502 L245 502 Z" fill="#27272A" opacity="0.7"/>
+  <!-- Yellow Accent Band -->
+  <rect x="218" y="295" width="164" height="82" rx="4" fill="#FACC15"/>
+  <text x="300" y="335" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="22" fill="#111111" letter-spacing="1">PROTEIN HUB</text>
+  <text x="300" y="359" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="13" fill="#111111" letter-spacing="2">PRO SHAKER · 700ML</text>
+  <!-- Screw Lid -->
+  <rect x="198" y="138" width="204" height="48" rx="10" fill="#111111"/>
+  <rect x="198" y="172" width="204" height="10" fill="#FACC15"/>
+  <!-- Flip Cap & Spout -->
+  <rect x="258" y="102" width="84" height="36" rx="8" fill="#27272A"/>
+  <path d="M242 138 L258 108 L272 138 Z" fill="#FACC15"/>
+</svg>
