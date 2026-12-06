@@ -1,11 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
-import { getBrands } from "@/lib/db";
-
-export const dynamic = "force-dynamic";
+import { useStore } from "@/components/StoreContext";
 
 export default function BrandsPage() {
-  const brands = getBrands();
+  const { brands } = useStore();
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14">

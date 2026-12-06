@@ -11,20 +11,14 @@ import {
   Package,
   Pencil,
   Plus,
+  RotateCcw,
   Settings,
   Tag,
   Trash2,
-  Upload,
   X,
 } from "lucide-react";
-import type {
-  Brand,
-  Category,
-  EnquiryRecord,
-  Product,
-  ProductVariant,
-  StoreSettings,
-} from "@/lib/types";
+import { useStore } from "./StoreContext";
+import type { Product, ProductVariant, StoreSettings } from "@/lib/types";
 import { formatINR } from "@/lib/whatsapp";
 
 type TabId = "overview" | "products" | "categories" | "enquiries" | "settings";
@@ -37,41 +31,36 @@ function slugify(str: string): string {
     .replace(/^-|-$/g, "");
 }
 
-export function AdminDashboardClient({
-  initialProducts,
-  initialCategories,
-  initialBrands,
-  initialSettings,
-  initialEnquiries,
-}: {
-  initialProducts: Product[];
-  initialCategories: Category[];
-  initialBrands: Brand[];
-  initialSettings: StoreSettings;
-  initialEnquiries: EnquiryRecord[];
-}) {
+export function AdminDashboardClient() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TabId>("overview");
-  const [products, setProducts] = useState<Product[]>(initialProducts);
-  const [categories, setCategories] = useState<Category[]>(initialCategories);
-  const [brands, setBrands] = useState<Brand[]>(initialBrands);
-  const [settings, setSettings] = useState<StoreSettings>(initialSettings);
-  const [enquiries] = useState<EnquiryRecord[]>(initialEnquiries);
+  const {
+    products,
+    categories,
+    brands,
+    settings,
+    enquiries,
+    logoutAdmin,
+    upsertProduct,
+    deleteProduct,
+    upsertCategory,
+    upsertBrand,
+    updateSettings,
+    resetDemoData,
+  } = useStore();
 
-  const [toast, setToast] = useState<string>("");
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [settingsDraft, setSettingsDraft] = useState<StoreSettings>(settings);
+  const [toast, setToast] = useState("");
+
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(""), 2400);
   };
 
-  // Product Editor Modal state
   const [editingProduct, setEditingProduct] = useState<Partial<Product> | null>(
     null
   );
-  const [savingProduct, setSavingProduct] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
 
-  // Category & Brand forms
   const [catForm, setCatForm] = useState({
     id: "",
     name: "",
@@ -88,7 +77,6 @@ export function AdminDashboardClient({
     country: "India",
     featured: true,
   });
-  const [savingSettings, setSavingSettings] = useState(false);
 
   const activeProductsCount = products.filter((p) => p.published).length;
   const outOfStockCount = products.filter((p) => !p.inStock).length;
@@ -96,10 +84,9 @@ export function AdminDashboardClient({
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, 5);
 
-  const handleLogout = async () => {
-    await fetch("/api/admin/login", { method: "DELETE" });
+  const handleLogout = () => {
+    logoutAdmin();
     router.push("/admin/login");
-    router.refresh();
   };
 
   const openNewProduct = () => {
@@ -137,192 +124,101 @@ export function AdminDashboardClient({
     });
   };
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !editingProduct) return;
-    setUploadingImage(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: fd,
-      });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (data.url) {
-        setEditingProduct({
-          ...editingProduct,
-          images: [data.url, ...(editingProduct.images ?? []).filter(Boolean)],
-        });
-        showToast("Image uploaded");
-      } else {
-        showToast(data.error || "Upload failed");
-      }
-    } catch {
-      showToast("Image upload failed");
-    } finally {
-      setUploadingImage(false);
-    }
-  };
-
-  const handleSaveProduct = async (e: React.FormEvent) => {
+  const handleSaveProduct = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingProduct) return;
-    setSavingProduct(true);
-    try {
-      const payload = {
-        ...editingProduct,
-        slug: editingProduct.slug?.trim() || slugify(editingProduct.name ?? ""),
-      };
-      const isEdit = Boolean(editingProduct.id);
-      const res = await fetch(
-        isEdit
-          ? `/api/admin/products/${editingProduct.id}`
-          : "/api/admin/products",
-        {
-          method: isEdit ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        }
-      );
-      const data = (await res.json()) as { product?: Product; error?: string };
-      if (!res.ok || !data.product) {
-        showToast(data.error || "Failed to save product");
-        setSavingProduct(false);
-        return;
-      }
-
-      setProducts((prev) => {
-        const exists = prev.some((p) => p.id === data.product!.id);
-        if (exists) {
-          return prev.map((p) => (p.id === data.product!.id ? data.product! : p));
-        }
-        return [data.product!, ...prev];
-      });
-      setEditingProduct(null);
-      showToast("Product saved");
-    } catch {
-      showToast("Error saving product");
-    } finally {
-      setSavingProduct(false);
+    if (!editingProduct || !editingProduct.name || !editingProduct.brandId || !editingProduct.categoryId) {
+      return;
     }
+    upsertProduct({
+      id: editingProduct.id,
+      name: editingProduct.name,
+      slug: editingProduct.slug?.trim() || slugify(editingProduct.name),
+      subtitle: editingProduct.subtitle ?? "",
+      description: editingProduct.description ?? "",
+      brandId: editingProduct.brandId,
+      categoryId: editingProduct.categoryId,
+      price: Number(editingProduct.price ?? 0),
+      comparePrice: editingProduct.comparePrice,
+      images: editingProduct.images ?? ["/images/products/whey-gold.jpg"],
+      variants: editingProduct.variants ?? [],
+      highlights: editingProduct.highlights ?? [],
+      nutritionalInfo: editingProduct.nutritionalInfo ?? [],
+      howToUse: editingProduct.howToUse ?? "",
+      inStock: editingProduct.inStock ?? true,
+      published: editingProduct.published ?? true,
+      featured: editingProduct.featured ?? false,
+      bestseller: editingProduct.bestseller ?? false,
+      recommendedIds: editingProduct.recommendedIds ?? [],
+    });
+    setEditingProduct(null);
+    showToast("Product saved (in-browser demo)");
   };
 
-  const handleQuickToggle = async (
+  const handleQuickToggle = (
     product: Product,
     field: "inStock" | "published" | "featured"
   ) => {
-    const updated = { ...product, [field]: !product[field] };
-    const res = await fetch(`/api/admin/products/${product.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updated),
+    upsertProduct({
+      ...product,
+      [field]: !product[field],
     });
-    if (res.ok) {
-      const data = (await res.json()) as { product: Product };
-      setProducts((prev) =>
-        prev.map((p) => (p.id === product.id ? data.product : p))
-      );
-      showToast("Updated");
-    }
+    showToast("Updated");
   };
 
-  const handleDeleteProduct = async (id: string) => {
-    if (!confirm("Delete this product permanently?")) return;
-    const res = await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      setProducts((prev) => prev.filter((p) => p.id !== id));
-      showToast("Product deleted");
-    }
-  };
-
-  const handleSaveCategory = async (e: React.FormEvent) => {
+  const handleSaveCategory = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/admin/categories", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...catForm,
-        slug: catForm.slug || slugify(catForm.name),
-      }),
+    if (!catForm.name.trim()) return;
+    upsertCategory({
+      id: catForm.id || `cat-${Date.now()}`,
+      name: catForm.name.trim(),
+      slug: catForm.slug.trim() || slugify(catForm.name),
+      description: catForm.description,
+      icon: catForm.icon || "package",
+      sortOrder: Number(catForm.sortOrder ?? 10),
     });
-    if (res.ok) {
-      const data = (await res.json()) as { category: Category };
-      setCategories((prev) => {
-        const idx = prev.findIndex((c) => c.id === data.category.id);
-        if (idx >= 0) {
-          const next = [...prev];
-          next[idx] = data.category;
-          return next;
-        }
-        return [...prev, data.category];
-      });
-      setCatForm({
-        id: "",
-        name: "",
-        slug: "",
-        description: "",
-        icon: "package",
-        sortOrder: 10,
-      });
-      showToast("Category saved");
-    }
+    setCatForm({
+      id: "",
+      name: "",
+      slug: "",
+      description: "",
+      icon: "package",
+      sortOrder: 10,
+    });
+    showToast("Category saved");
   };
 
-  const handleSaveBrand = async (e: React.FormEvent) => {
+  const handleSaveBrand = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/admin/brands", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...brandForm,
-        slug: brandForm.slug || slugify(brandForm.name),
-      }),
+    if (!brandForm.name.trim()) return;
+    upsertBrand({
+      id: brandForm.id || `brand-${Date.now()}`,
+      name: brandForm.name.trim(),
+      slug: brandForm.slug.trim() || slugify(brandForm.name),
+      description: brandForm.description,
+      country: brandForm.country,
+      featured: brandForm.featured,
     });
-    if (res.ok) {
-      const data = (await res.json()) as { brand: Brand };
-      setBrands((prev) => {
-        const idx = prev.findIndex((b) => b.id === data.brand.id);
-        if (idx >= 0) {
-          const next = [...prev];
-          next[idx] = data.brand;
-          return next;
-        }
-        return [...prev, data.brand];
-      });
-      setBrandForm({
-        id: "",
-        name: "",
-        slug: "",
-        description: "",
-        country: "India",
-        featured: true,
-      });
-      showToast("Brand saved");
-    }
+    setBrandForm({
+      id: "",
+      name: "",
+      slug: "",
+      description: "",
+      country: "India",
+      featured: true,
+    });
+    showToast("Brand saved");
   };
 
-  const handleSaveSettings = async (e: React.FormEvent) => {
+  const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
-    setSavingSettings(true);
-    const res = await fetch("/api/admin/settings", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(settings),
-    });
-    setSavingSettings(false);
-    if (res.ok) {
-      showToast("Store settings updated");
-    } else {
-      showToast("Failed to update settings");
-    }
+    updateSettings(settingsDraft);
+    showToast("Store settings updated");
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-      {/* Toast */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-[#111111] text-[#FACC15] text-sm font-bold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+        <div className="fixed bottom-20 lg:bottom-5 right-5 z-50 bg-[#111111] text-[#FACC15] text-sm font-bold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
           <Check className="w-4 h-4" />
           {toast}
         </div>
@@ -331,26 +227,40 @@ export function AdminDashboardClient({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-200">
         <div>
+          <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-[#FACC15] text-[#111111] px-2.5 py-0.5 rounded-full mb-1.5">
+            UI Demo Mode (Local State)
+          </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111111]">
             Protein Hub Admin
           </h1>
           <p className="text-xs text-zinc-500 mt-1">
-            Manage products, stock availability, categories, brands, and store
-            details.
+            Manage products, stock availability, categories, brands, enquiries,
+            and store details.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              resetDemoData();
+              showToast("Demo data reset to defaults");
+            }}
+            className="text-xs font-semibold border border-zinc-300 rounded-lg px-3 py-2 hover:border-[#111111] inline-flex items-center gap-1.5"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Reset Demo
+          </button>
           <Link
             href="/"
-            className="text-xs font-semibold border border-zinc-300 rounded-lg px-3.5 py-2 hover:border-[#111111] inline-flex items-center gap-1.5"
+            className="text-xs font-semibold border border-zinc-300 rounded-lg px-3 py-2 hover:border-[#111111] inline-flex items-center gap-1.5"
           >
-            View Storefront <ExternalLink className="w-3.5 h-3.5" />
+            Storefront <ExternalLink className="w-3.5 h-3.5" />
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 text-[#111111] rounded-lg px-3.5 py-2 inline-flex items-center gap-1.5"
+            className="text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 text-[#111111] rounded-lg px-3 py-2 inline-flex items-center gap-1.5"
           >
             <LogOut className="w-3.5 h-3.5" />
             Logout
@@ -364,7 +274,11 @@ export function AdminDashboardClient({
           { id: "overview", label: "Overview", icon: Package },
           { id: "products", label: `Products (${products.length})`, icon: Package },
           { id: "categories", label: "Categories & Brands", icon: Tag },
-          { id: "enquiries", label: `Enquiries (${enquiries.length})`, icon: MessageCircle },
+          {
+            id: "enquiries",
+            label: `Enquiries (${enquiries.length})`,
+            icon: MessageCircle,
+          },
           { id: "settings", label: "Store Settings", icon: Settings },
         ].map((t) => {
           const Icon = t.icon;
@@ -372,7 +286,10 @@ export function AdminDashboardClient({
             <button
               key={t.id}
               type="button"
-              onClick={() => setActiveTab(t.id as TabId)}
+              onClick={() => {
+                setActiveTab(t.id as TabId);
+                if (t.id === "settings") setSettingsDraft(settings);
+              }}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
                 activeTab === t.id
                   ? "bg-[#111111] text-[#FACC15]"
@@ -577,7 +494,12 @@ export function AdminDashboardClient({
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteProduct(p.id)}
+                          onClick={() => {
+                            if (confirm("Delete this product?")) {
+                              deleteProduct(p.id);
+                              showToast("Product deleted");
+                            }
+                          }}
                           className="p-1.5 text-zinc-400 hover:text-red-600"
                           title="Delete"
                         >
@@ -596,7 +518,6 @@ export function AdminDashboardClient({
       {/* TAB: Categories & Brands */}
       {activeTab === "categories" && (
         <div className="py-6 grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Categories */}
           <div className="bg-white border border-zinc-200 rounded-2xl p-6 space-y-5">
             <h2 className="text-lg font-extrabold text-[#111111]">
               Categories
@@ -671,7 +592,6 @@ export function AdminDashboardClient({
             </div>
           </div>
 
-          {/* Brands */}
           <div className="bg-white border border-zinc-200 rounded-2xl p-6 space-y-5">
             <h2 className="text-lg font-extrabold text-[#111111]">Brands</h2>
             <form onSubmit={handleSaveBrand} className="space-y-3">
@@ -816,13 +736,16 @@ export function AdminDashboardClient({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold uppercase text-zinc-600 mb-1">
-                  WhatsApp Enquiry Number (with country code)
+                  WhatsApp Enquiry Number
                 </label>
                 <input
                   type="text"
-                  value={settings.whatsappNumber}
+                  value={settingsDraft.whatsappNumber}
                   onChange={(e) =>
-                    setSettings({ ...settings, whatsappNumber: e.target.value })
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      whatsappNumber: e.target.value,
+                    })
                   }
                   className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm"
                 />
@@ -833,9 +756,9 @@ export function AdminDashboardClient({
                 </label>
                 <input
                   type="text"
-                  value={settings.phone}
+                  value={settingsDraft.phone}
                   onChange={(e) =>
-                    setSettings({ ...settings, phone: e.target.value })
+                    setSettingsDraft({ ...settingsDraft, phone: e.target.value })
                   }
                   className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm"
                 />
@@ -846,9 +769,9 @@ export function AdminDashboardClient({
                 </label>
                 <input
                   type="email"
-                  value={settings.email}
+                  value={settingsDraft.email}
                   onChange={(e) =>
-                    setSettings({ ...settings, email: e.target.value })
+                    setSettingsDraft({ ...settingsDraft, email: e.target.value })
                   }
                   className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm"
                 />
@@ -859,9 +782,12 @@ export function AdminDashboardClient({
                 </label>
                 <input
                   type="text"
-                  value={settings.openingHours}
+                  value={settingsDraft.openingHours}
                   onChange={(e) =>
-                    setSettings({ ...settings, openingHours: e.target.value })
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      openingHours: e.target.value,
+                    })
                   }
                   className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm"
                 />
@@ -874,9 +800,9 @@ export function AdminDashboardClient({
               </label>
               <input
                 type="text"
-                value={settings.address}
+                value={settingsDraft.address}
                 onChange={(e) =>
-                  setSettings({ ...settings, address: e.target.value })
+                  setSettingsDraft({ ...settingsDraft, address: e.target.value })
                 }
                 className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm"
               />
@@ -888,23 +814,9 @@ export function AdminDashboardClient({
               </label>
               <input
                 type="url"
-                value={settings.mapLink}
+                value={settingsDraft.mapLink}
                 onChange={(e) =>
-                  setSettings({ ...settings, mapLink: e.target.value })
-                }
-                className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase text-zinc-600 mb-1">
-                Delivery Information
-              </label>
-              <textarea
-                rows={2}
-                value={settings.deliveryInfo}
-                onChange={(e) =>
-                  setSettings({ ...settings, deliveryInfo: e.target.value })
+                  setSettingsDraft({ ...settingsDraft, mapLink: e.target.value })
                 }
                 className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm"
               />
@@ -916,23 +828,12 @@ export function AdminDashboardClient({
               </label>
               <input
                 type="text"
-                value={settings.heroHeadline}
+                value={settingsDraft.heroHeadline}
                 onChange={(e) =>
-                  setSettings({ ...settings, heroHeadline: e.target.value })
-                }
-                className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase text-zinc-600 mb-1">
-                Hero Subheadline
-              </label>
-              <textarea
-                rows={2}
-                value={settings.heroSubheadline}
-                onChange={(e) =>
-                  setSettings({ ...settings, heroSubheadline: e.target.value })
+                  setSettingsDraft({
+                    ...settingsDraft,
+                    heroHeadline: e.target.value,
+                  })
                 }
                 className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm"
               />
@@ -940,10 +841,9 @@ export function AdminDashboardClient({
 
             <button
               type="submit"
-              disabled={savingSettings}
               className="bg-[#FACC15] hover:bg-[#EAB308] text-[#111111] font-bold text-sm px-6 py-3 rounded-lg"
             >
-              {savingSettings ? "Saving..." : "Save Settings"}
+              Save Settings
             </button>
           </div>
         </form>
@@ -1088,83 +988,19 @@ export function AdminDashboardClient({
 
               <div>
                 <label className="block text-xs font-bold uppercase text-zinc-600 mb-1">
-                  Subtitle
+                  Image Path / URL
                 </label>
                 <input
                   type="text"
-                  value={editingProduct.subtitle ?? ""}
+                  value={editingProduct.images?.[0] ?? ""}
                   onChange={(e) =>
                     setEditingProduct({
                       ...editingProduct,
-                      subtitle: e.target.value,
+                      images: [e.target.value],
                     })
                   }
                   className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm"
                 />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase text-zinc-600 mb-1">
-                  Description
-                </label>
-                <textarea
-                  rows={3}
-                  value={editingProduct.description ?? ""}
-                  onChange={(e) =>
-                    setEditingProduct({
-                      ...editingProduct,
-                      description: e.target.value,
-                    })
-                  }
-                  className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase text-zinc-600 mb-1">
-                  How to Use
-                </label>
-                <textarea
-                  rows={2}
-                  value={editingProduct.howToUse ?? ""}
-                  onChange={(e) =>
-                    setEditingProduct({
-                      ...editingProduct,
-                      howToUse: e.target.value,
-                    })
-                  }
-                  className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm"
-                />
-              </div>
-
-              {/* Image Upload & URL */}
-              <div>
-                <label className="block text-xs font-bold uppercase text-zinc-600 mb-1">
-                  Primary Product Image
-                </label>
-                <div className="flex items-center gap-3">
-                  <input
-                    type="text"
-                    value={editingProduct.images?.[0] ?? ""}
-                    onChange={(e) =>
-                      setEditingProduct({
-                        ...editingProduct,
-                        images: [e.target.value],
-                      })
-                    }
-                    className="flex-1 border border-zinc-300 rounded-lg px-3 py-2 text-sm"
-                  />
-                  <label className="cursor-pointer bg-zinc-100 hover:bg-zinc-200 text-[#111111] font-semibold text-xs px-3 py-2.5 rounded-lg inline-flex items-center gap-1.5 shrink-0">
-                    <Upload className="w-3.5 h-3.5" />
-                    {uploadingImage ? "Uploading..." : "Upload"}
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={handleImageUpload}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
               </div>
 
               {/* Variants */}
@@ -1250,7 +1086,6 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              {/* Flags */}
               <div className="flex flex-wrap gap-4 pt-2">
                 {[
                   { key: "published", label: "Published" },
@@ -1290,10 +1125,9 @@ export function AdminDashboardClient({
                 </button>
                 <button
                   type="submit"
-                  disabled={savingProduct}
                   className="bg-[#FACC15] hover:bg-[#EAB308] text-[#111111] font-bold text-sm px-6 py-2.5 rounded-lg"
                 >
-                  {savingProduct ? "Saving..." : "Save Product"}
+                  Save Product
                 </button>
               </div>
             </form>

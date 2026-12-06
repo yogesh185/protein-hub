@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   ArrowRight,
@@ -10,16 +12,11 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
-import type { Category, StoreSettings } from "@/lib/types";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { useStore } from "./StoreContext";
 
-export function Footer({
-  settings,
-  categories,
-}: {
-  settings: StoreSettings;
-  categories: Category[];
-}) {
+export function Footer() {
+  const { settings, categories } = useStore();
   const waHref = buildWhatsAppUrl(
     settings.whatsappNumber,
     "Hi Protein Hub! I have a supplement enquiry."

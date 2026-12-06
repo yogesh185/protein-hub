@@ -1,26 +1,38 @@
+"use client";
+
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { ShopCatalogueClient } from "@/components/ShopCatalogueClient";
-import { getBrands, getCategories, getProducts } from "@/lib/db";
+import { useStore } from "@/components/StoreContext";
 
-export const dynamic = "force-dynamic";
-
-export default async function ShopPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ category?: string; brand?: string; q?: string }>;
-}) {
-  const params = await searchParams;
-  const products = getProducts();
-  const categories = getCategories();
-  const brands = getBrands();
+function ShopContent() {
+  const searchParams = useSearchParams();
+  const { products, categories, brands } = useStore();
+  const publishedProducts = products.filter((p) => p.published);
 
   return (
     <ShopCatalogueClient
-      products={products}
+      key={`${searchParams.get("category") ?? ""}-${searchParams.get("brand") ?? ""}-${searchParams.get("q") ?? ""}`}
+      products={publishedProducts}
       categories={categories}
       brands={brands}
-      initialCategory={params.category ?? ""}
-      initialBrand={params.brand ?? ""}
-      initialSearch={params.q ?? ""}
+      initialCategory={searchParams.get("category") ?? ""}
+      initialBrand={searchParams.get("brand") ?? ""}
+      initialSearch={searchParams.get("q") ?? ""}
     />
+  );
+}
+
+export default function ShopPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 text-sm text-zinc-500">
+          Loading products...
+        </div>
+      }
+    >
+      <ShopContent />
+    </Suspense>
   );
 }

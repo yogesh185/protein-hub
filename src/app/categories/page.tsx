@@ -1,12 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
-import { getCategories } from "@/lib/db";
-
-export const dynamic = "force-dynamic";
+import { useStore } from "@/components/StoreContext";
 
 export default function CategoriesPage() {
-  const categories = getCategories();
+  const { categories } = useStore();
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14">

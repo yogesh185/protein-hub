@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useCart } from "@/components/CartContext";
 import { EnquiryStepper } from "@/components/EnquiryStepper";
+import { useStore } from "@/components/StoreContext";
 import {
   buildCartEnquiryMessage,
   buildWhatsAppUrl,
@@ -19,7 +20,7 @@ import {
 
 export default function EnquirySummaryPage() {
   const { items, details, subtotal, hydrated } = useCart();
-  const [whatsappNumber, setWhatsappNumber] = useState("919039586069");
+  const { settings, addEnquiry } = useStore();
   const [copied, setCopied] = useState(false);
 
   const handleLogAndOpenWhatsApp = () => {
@@ -29,31 +30,16 @@ export default function EnquirySummaryPage() {
           `${i.brandName} ${i.name} (${i.size} · ${i.flavour}) x ${i.quantity}`
       )
       .join("; ");
-    fetch("/api/enquiries", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        customerName: details.fullName || "Customer",
-        phone: details.phone,
-        city: details.city,
-        deliveryType: details.deliveryType,
-        address: details.address,
-        itemsSummary,
-        subtotal,
-      }),
-    }).catch(() => {});
+    addEnquiry({
+      customerName: details.fullName || "Customer",
+      phone: details.phone,
+      city: details.city,
+      deliveryType: details.deliveryType,
+      address: details.address,
+      itemsSummary,
+      subtotal,
+    });
   };
-
-  useEffect(() => {
-    fetch("/api/admin/settings")
-      .then((r) => r.json())
-      .then((data: { settings?: { whatsappNumber?: string } }) => {
-        if (data.settings?.whatsappNumber) {
-          setWhatsappNumber(data.settings.whatsappNumber);
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   if (hydrated && items.length === 0) {
     return (
@@ -72,7 +58,7 @@ export default function EnquirySummaryPage() {
   }
 
   const message = buildCartEnquiryMessage(items, details);
-  const waHref = buildWhatsAppUrl(whatsappNumber, message);
+  const waHref = buildWhatsAppUrl(settings.whatsappNumber, message);
 
   const handleCopy = async () => {
     try {
@@ -93,7 +79,6 @@ export default function EnquirySummaryPage() {
       <EnquiryStepper activeStep={3} />
 
       <div className="space-y-6">
-        {/* Notice Banner */}
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3 text-sm text-amber-900">
           <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div>
@@ -104,7 +89,6 @@ export default function EnquirySummaryPage() {
           </div>
         </div>
 
-        {/* Summary Card */}
         <div className="bg-white border border-zinc-200 rounded-2xl p-6 space-y-5">
           <div>
             <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-500 mb-3">
@@ -173,7 +157,7 @@ export default function EnquirySummaryPage() {
                   {details.deliveryType === "bhopal-local"
                     ? "Bhopal Same-Day Delivery"
                     : details.deliveryType === "bhopal-pickup"
-                    ? "Store Pickup (MP Nagar)"
+                    ? "Store Pickup (Kolar Road)"
                     : "Pan-India Courier"}
                 </strong>
               </div>
@@ -191,7 +175,6 @@ export default function EnquirySummaryPage() {
           </div>
         </div>
 
-        {/* Actions */}
         <div className="flex flex-col sm:flex-row gap-3">
           <a
             href={waHref}

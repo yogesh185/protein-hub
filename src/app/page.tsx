@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   ArrowRight,
@@ -14,21 +16,15 @@ import {
 } from "lucide-react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ProductCard } from "@/components/ProductCard";
-import {
-  getBrands,
-  getCategories,
-  getProducts,
-  getStoreSettings,
-} from "@/lib/db";
+import { useStore } from "@/components/StoreContext";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
-export const dynamic = "force-dynamic";
-
 export default function HomePage() {
-  const settings = getStoreSettings();
-  const categories = getCategories();
-  const brands = getBrands();
-  const featuredProducts = getProducts({ featuredOnly: true }).slice(0, 8);
+  const { settings, categories, brands, products } = useStore();
+  const featuredProducts = products
+    .filter((p) => p.published && p.featured)
+    .slice(0, 8);
+
   const waHref = buildWhatsAppUrl(
     settings.whatsappNumber,
     "Hi Protein Hub! I need help choosing a supplement."
@@ -176,7 +172,7 @@ export default function HomePage() {
           {brands.map((brand) => (
             <Link
               key={brand.id}
-              href={`/shop?brand=${brand.slug}`}
+              href={`/brands/${brand.slug}`}
               className="bg-white border border-zinc-200 hover:border-[#111111] rounded-xl p-4 flex flex-col justify-between transition-all hover:shadow-sm"
             >
               <div>
@@ -303,7 +299,7 @@ export default function HomePage() {
               Visit Our Store in Bhopal
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#111111]">
-              Protein Hub — MP Nagar, Bhopal
+              Protein Hub — Kolar Road, Bhopal
             </h2>
             <p className="text-sm text-zinc-600 leading-relaxed max-w-2xl">
               {settings.deliveryInfo}

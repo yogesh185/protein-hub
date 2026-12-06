@@ -18,16 +18,11 @@ import {
   Truck,
   X,
 } from "lucide-react";
-import type { Category, StoreSettings } from "@/lib/types";
 import { useCart } from "./CartContext";
+import { useStore } from "./StoreContext";
 
-export function Navbar({
-  settings,
-  categories,
-}: {
-  settings: StoreSettings;
-  categories: Category[];
-}) {
+export function Navbar() {
+  const { settings, categories } = useStore();
   const router = useRouter();
   const pathname = usePathname();
   const { totalItems, hydrated } = useCart();

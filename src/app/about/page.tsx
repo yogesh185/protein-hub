@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   ArrowRight,
@@ -7,12 +9,10 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
-import { getStoreSettings } from "@/lib/db";
-
-export const dynamic = "force-dynamic";
+import { useStore } from "@/components/StoreContext";
 
 export default function AboutPage() {
-  const settings = getStoreSettings();
+  const { settings } = useStore();
 
   return (
     <div>

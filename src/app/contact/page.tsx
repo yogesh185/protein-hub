@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Clock,
   ExternalLink,
@@ -7,13 +9,11 @@ import {
   Phone,
   Truck,
 } from "lucide-react";
-import { getStoreSettings } from "@/lib/db";
+import { useStore } from "@/components/StoreContext";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
-export const dynamic = "force-dynamic";
-
 export default function ContactPage() {
-  const settings = getStoreSettings();
+  const { settings } = useStore();
   const waHref = buildWhatsAppUrl(
     settings.whatsappNumber,
     "Hi Protein Hub! I have a question about supplements / delivery."

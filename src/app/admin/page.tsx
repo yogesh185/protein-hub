@@ -1,35 +1,27 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { AdminDashboardClient } from "@/components/AdminDashboardClient";
-import { isAdminAuthenticated } from "@/lib/auth";
-import {
-  getBrands,
-  getCategories,
-  getEnquiries,
-  getProducts,
-  getStoreSettings,
-} from "@/lib/db";
+import { useStore } from "@/components/StoreContext";
 
-export const dynamic = "force-dynamic";
+export default function AdminPage() {
+  const router = useRouter();
+  const { hydrated, isAdminLoggedIn } = useStore();
 
-export default async function AdminPage() {
-  const authenticated = await isAdminAuthenticated();
-  if (!authenticated) {
-    redirect("/admin/login");
+  useEffect(() => {
+    if (hydrated && !isAdminLoggedIn) {
+      router.replace("/admin/login");
+    }
+  }, [hydrated, isAdminLoggedIn, router]);
+
+  if (!hydrated || !isAdminLoggedIn) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm text-zinc-500">
+        Loading Admin Dashboard...
+      </div>
+    );
   }
 
-  const products = getProducts({ includeUnpublished: true });
-  const categories = getCategories();
-  const brands = getBrands();
-  const settings = getStoreSettings();
-  const enquiries = getEnquiries();
-
-  return (
-    <AdminDashboardClient
-      initialProducts={products}
-      initialCategories={categories}
-      initialBrands={brands}
-      initialSettings={settings}
-      initialEnquiries={enquiries}
-    />
-  );
+  return <AdminDashboardClient />;
 }
